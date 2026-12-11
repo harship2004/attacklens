@@ -270,9 +270,9 @@ attacklens/
 
 ├── suricata/      Custom rules (rules/)
 
-├── parser/        Alert log parser (planned)
+├── parser/        Suricata alert parser, reads eve.json into SQLite
 
-├── dashboard/     Flask dashboard (planned)
+├── dashboard/     Flask dashboard showing live alerts, charts, severity
 
 └── attacks/       Documented attack commands for the lab
 
@@ -283,8 +283,10 @@ attacklens/
 \## Roadmap
 
 
+- Final testing and screenshots
+- Final report and PPT polish
+- Live demo for guide
 
-Next: install Suricata on the Ubuntu VM, learn rule syntax, and run the first attacks from Kali.
 
 
 
