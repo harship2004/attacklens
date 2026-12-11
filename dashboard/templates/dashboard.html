@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AttackLens Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+    body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        margin: 0;
+        padding: 24px;
+    }
+    h1 { color: #38bdf8; margin-bottom: 4px; }
+    .subtitle { color: #94a3b8; margin-top: 0; margin-bottom: 24px; }
+    .cards {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+    }
+    .card {
+        background: #1e293b;
+        border-radius: 10px;
+        padding: 16px 24px;
+        min-width: 140px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .card .num { font-size: 28px; font-weight: bold; color: #38bdf8; }
+    .card .label { color: #94a3b8; font-size: 13px; }
+    .charts {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        margin-bottom: 32px;
+    }
+    .chart-box {
+        background: #1e293b;
+        border-radius: 10px;
+        padding: 16px;
+        flex: 1;
+        min-width: 320px;
+        max-width: 480px;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #1e293b;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    th, td {
+        padding: 8px 12px;
+        text-align: left;
+        border-bottom: 1px solid #334155;
+        font-size: 13px;
+    }
+    th {
+        background: #0f172a;
+        color: #38bdf8;
+        position: sticky;
+        top: 0;
+    }
+    tr:hover { background: #273549; }
+    .sev-1 { color: #f87171; font-weight: bold; }
+    .sev-2 { color: #fbbf24; }
+    .sev-3 { color: #a3e635; }
+    .table-wrap { max-height: 500px; overflow-y: auto; border-radius: 10px; }
+    .empty { color: #94a3b8; padding: 40px; text-align: center; }
+</style>
+</head>
+<body>
+
+<h1>🛡️ AttackLens</h1>
+<p class="subtitle">Attack Simulation &amp; Intrusion Detection Lab — Live Alert Dashboard</p>
+
+<div class="cards">
+    <div class="card">
+        <div class="num">{{ total_alerts }}</div>
+        <div class="label">Total Alerts (latest 500)</div>
+    </div>
+    <div class="card">
+        <div class="num">{{ by_signature|length }}</div>
+        <div class="label">Distinct Attack Types</div>
+    </div>
+    <div class="card">
+        <div class="num">{{ by_src|length }}</div>
+        <div class="label">Distinct Source IPs</div>
+    </div>
+</div>
+
+<div class="charts">
+    <div class="chart-box">
+        <canvas id="sigChart"></canvas>
+    </div>
+    <div class="chart-box">
+        <canvas id="sevChart"></canvas>
+    </div>
+</div>
+
+<div class="table-wrap">
+{% if alerts|length == 0 %}
+    <div class="empty">No alerts yet. Run an attack from Kali, then refresh this page.</div>
+{% else %}
+    <table>
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Source IP</th>
+                <th>Src Port</th>
+                <th>Dest IP</th>
+                <th>Dest Port</th>
+                <th>Proto</th>
+                <th>Signature</th>
+                <th>Category</th>
+                <th>Severity</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for a in alerts %}
+            <tr>
+                <td>{{ a['timestamp'] }}</td>
+                <td>{{ a['src_ip'] }}</td>
+                <td>{{ a['src_port'] }}</td>
+                <td>{{ a['dest_ip'] }}</td>
+                <td>{{ a['dest_port'] }}</td>
+                <td>{{ a['proto'] }}</td>
+                <td>{{ a['signature'] }}</td>
+                <td>{{ a['category'] }}</td>
+                <td class="sev-{{ a['severity'] }}">{{ a['severity'] }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+</div>
+
+<script>
+const sigLabels = [{% for row in by_signature %}{{ row['signature']|tojson }},{% endfor %}];
+const sigCounts = [{% for row in by_signature %}{{ row['count'] }},{% endfor %}];
+
+const sevLabels = [{% for row in by_severity %}"Severity {{ row['severity'] }}",{% endfor %}];
+const sevCounts = [{% for row in by_severity %}{{ row['count'] }},{% endfor %}];
+
+new Chart(document.getElementById('sigChart'), {
+    type: 'bar',
+    data: {
+        labels: sigLabels,
+        datasets: [{
+            label: 'Alerts by Attack Type (Top 8)',
+            data: sigCounts,
+            backgroundColor: '#38bdf8'
+        }]
+    },
+    options: {
+        indexAxis: 'y',
+        plugins: { legend: { labels: { color: '#e2e8f0' } } },
+        scales: {
+            x: { ticks: { color: '#94a3b8' } },
+            y: { ticks: { color: '#e2e8f0', autoSkip: false } }
+        }
+    }
+});
+
+new Chart(document.getElementById('sevChart'), {
+    type: 'doughnut',
+    data: {
+        labels: sevLabels,
+        datasets: [{
+            label: 'Alerts by Severity',
+            data: sevCounts,
+            backgroundColor: ['#f87171', '#fbbf24', '#a3e635', '#38bdf8']
+        }]
+    },
+    options: {
+        plugins: { legend: { labels: { color: '#e2e8f0' } } }
+    }
+});
+</script>
+
+</body>
+</html>
